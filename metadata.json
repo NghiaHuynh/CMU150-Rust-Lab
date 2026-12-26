@@ -1,0 +1,6 @@
+{
+  "name": "CMU150 Rust Lab",
+  "description": "Trình mô phỏng 800×480 và kiến trúc viết lại toàn phần Mazda Connect CMU150 (OS 59.00.545 4A N) bằng Rust với Slint trên DRM/KMS.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
