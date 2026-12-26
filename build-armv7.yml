@@ -2,8 +2,10 @@ name: Build ARMv7 Mazda 2 (CMU150)
 
 on:
   push:
-    branches: [main]
-  workflow_dispatch:
+    branches:
+      - main
+      - master
+  workflow_dispatch: {}
 
 jobs:
   build-armv7:
