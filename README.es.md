@@ -34,6 +34,28 @@ Ruta práctica en un **Mazda 2 2018 / CMU150**:
 
 ---
 
+## Cómo generar el artifact `cmu150-mazda2-usb` sin instalar nada en tu PC
+
+No necesitas instalar Rust, Zig, Docker ni WSL2 en tu ordenador. Con el paquete generado por **Tạo gói Rust** en esta aplicación puedes compilar en la nube con GitHub Actions:
+
+1. **Genera el paquete**: Abre **Tạo gói Rust**, elige tus 3 pasos y descarga `create-cmu150-mazda2-rust.sh` (o solo `build-armv7.yml`).
+2. **Crea un repositorio en GitHub y sube los archivos**:
+   - Sube a la rama `main`: `Cargo.toml`, `build.rs`, `.cargo/config.toml`, `ui/main.slint`, `src/main.rs`, `run-from-usb.sh` y `.github/workflows/build-armv7.yml`.
+   - *Consejo:* La subida web de GitHub a veces omite la carpeta oculta `.github/`. Si ocurre, usa **Add file → Create new file** con la ruta exacta `.github/workflows/build-armv7.yml`.
+3. **Ejecuta el build en la nube**:
+   - Ve a la pestaña **Actions** → selecciona **Build ARMv7 Mazda 2 (CMU150)** → pulsa **Run workflow** (rama `main`).
+   - El servidor Linux gratuito instalará automáticamente `armv7-unknown-linux-musleabihf`, Zig (`mlugg/setup-zig@v2`) y `cargo-zigbuild` (`taiki-e/install-action@v2`), compilará de forma estática, verificará con `file` y empaquetará `dist-usb/`.
+4. **Descarga el artifact**: Cuando termine en verde, baja a **Artifacts** y descarga **`cmu150-mazda2-usb`** (`.zip`).
+5. **Descomprime y copia los 3 archivos directamente a la raíz de un USB FAT32**:
+   - `cmu150-shell-musl` — binario estático ARMv7 de 32 bits
+   - `run-from-usb.sh` — lanzador seguro en paralelo (conserva el watchdog V850 y la cámara trasera)
+   - `cmu150-rust.enable` — archivo vacío de activación (al retirar el USB vuelve al sistema original)
+   - *(`LUA-CHON.txt` se incluye solo como resumen de tus opciones.)*
+
+> **Nota para Mazda 2 2018 (`OS 59.00.545 4A N`)**: Como la ejecución automática por USB está bloqueada, lanzar `run-from-usb.sh` sigue requiriendo acceso SSH (activado por UART 3.3V) con el vehículo estacionado en `P`. Confirma el formato de píxeles de `/dev/fb0` (`BGRA32` o `RGB565`).
+
+---
+
 ## Ejecución local
 
 ```bash

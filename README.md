@@ -34,6 +34,31 @@ The practical path on a real **2018 Mazda 2 / CMU150** is:
 
 ---
 
+## Build Artifact `cmu150-mazda2-usb` (Zero Local Installs)
+
+You do **not** need Rust, Zig, Docker, or WSL2 on your computer to produce the ARMv7 binary. Follow these steps using the generated Rust package from **Tạo gói Rust** in this app:
+
+1. **Generate the Rust package**: Open **Tạo gói Rust** in the web app, complete your 3 selections, and download `create-cmu150-mazda2-rust.sh` (or download `.github/workflows/build-armv7.yml` separately).
+2. **Create a new GitHub repository**: Go to GitHub → **New repository** (public or private) and upload the project files from your package (`Cargo.toml`, `build.rs`, `.cargo/config.toml`, `ui/main.slint`, `src/main.rs`, `run-from-usb.sh`, and `.github/workflows/build-armv7.yml`).
+   - *Tip:* Make sure the hidden folder `.github/workflows/build-armv7.yml` is committed to the `main` branch (GitHub's web upload ignores dotfiles sometimes — use **Add file → Create new file** and type `.github/workflows/build-armv7.yml` as the path if needed).
+3. **Run the cloud build**:
+   - Open the **Actions** tab in your GitHub repository.
+   - Select **Build ARMv7 Mazda 2 (CMU150)** on the left sidebar.
+   - Click **Run workflow** → choose branch `main` → **Run workflow**.
+   - Wait for the job to turn green. The runner automatically installs `armv7-unknown-linux-musleabihf`, Zig (`mlugg/setup-zig@v2`), and `cargo-zigbuild` (`taiki-e/install-action@v2`), compiles the static binary, verifies it with `file`, and packs `dist-usb/`.
+4. **Download the artifact**:
+   - Open the completed workflow run and scroll down to **Artifacts**.
+   - Click **`cmu150-mazda2-usb`** to download the `.zip` archive.
+5. **Unzip and copy the 3 files straight to a FAT32 USB drive root**:
+   - `cmu150-shell-musl` — statically linked 32-bit ARMv7 binary
+   - `run-from-usb.sh` — safe side-by-side launcher (keeps V850 watchdog & Reverse Camera alive)
+   - `cmu150-rust.enable` — empty sentinel file (remove the USB or file to return to stock UI)
+   - *(Optional `LUA-CHON.txt` is included inside the zip as a summary of your selected options.)*
+
+> **Note for Mazda 2 2018 (`OS 59.00.545 4A N`)**: Because USB autorun is patched on `59.00.545`, copying these 3 files to USB prepares the drive safely, and launching `run-from-usb.sh` still requires SSH access (opened via 3.3V UART) while parked in `P`. Verify `/dev/fb0` pixel format (`BGRA32` vs `RGB565`) before running.
+
+---
+
 ## Local Development
 
 ```bash

@@ -34,6 +34,33 @@ Hướng thực tế và an toàn nhất cho **Mazda 2 2018 / CMU150**:
 
 ---
 
+## Hướng dẫn chi tiết tạo Artifact `cmu150-mazda2-usb` (không cần cài gì trên máy)
+
+Bạn **không cần** cài Rust, Zig, Docker hay WSL2 trên máy tính để lấy file chạy ARMv7 cho Mazda 2 2018. Hãy dùng chính gói Rust xuất ra từ mục **Tạo gói Rust** trong ứng dụng này:
+
+1. **Lấy gói dự án**: Mở mục **Tạo gói Rust**, bấm chọn theo 3 bước rồi bấm **Tải gói hoàn chỉnh (.sh)** (hoặc bấm **Tải riêng `build-armv7.yml`** nếu bạn chỉ cần file workflow).
+2. **Tạo repo GitHub mới & đưa mã nguồn lên**:
+   - Trên GitHub, bấm **New repository** (chọn Public hoặc Private đều được).
+   - Đưa đủ các tệp của gói dự án lên nhánh `main`: `Cargo.toml`, `build.rs`, `.cargo/config.toml`, `ui/main.slint`, `src/main.rs`, `run-from-usb.sh` và `.github/workflows/build-armv7.yml`.
+   - *Mẹo quan trọng:* Nếu tải lên bằng trình duyệt bị bỏ sót thư mục ẩn `.github/`, hãy bấm **Add file → Create new file**, gõ đúng đường dẫn `.github/workflows/build-armv7.yml` rồi dán nội dung file workflow vào và bấm **Commit**.
+3. **Chạy build tự động trên đám mây**:
+   - Mở tab **Actions** trong repo GitHub.
+   - Chọn **Build ARMv7 Mazda 2 (CMU150)** ở cột bên trái.
+   - Bấm **Run workflow** → giữ nhánh `main` → bấm **Run workflow**.
+   - Đợi dấu tích xanh hoàn tất. Máy chủ Linux miễn phí của GitHub sẽ tự cài `armv7-unknown-linux-musleabihf`, Zig (`mlugg/setup-zig@v2`) và `cargo-zigbuild` (`taiki-e/install-action@v2`), biên dịch tĩnh, kiểm tra ELF bằng `file` và đóng gói sẵn thư mục `dist-usb/`.
+4. **Tải Artifact `cmu150-mazda2-usb`**:
+   - Bấm vào lượt chạy vừa xanh → kéo xuống phần **Artifacts**.
+   - Bấm tải **`cmu150-mazda2-usb`** (file `.zip`).
+5. **Giải nén & chép thẳng 3 tệp vào gốc USB định dạng FAT32**:
+   - `cmu150-shell-musl` — binary ARMv7 32-bit tĩnh (không lệ thuộc `glibc` cũ của Linux 3.0.35)
+   - `run-from-usb.sh` — script chạy song song an toàn (không đụng watchdog V850 và Camera lùi gốc)
+   - `cmu150-rust.enable` — file rỗng đánh dấu cho phép chạy (rút USB là tự về giao diện Mazda gốc)
+   - *(File `LUA-CHON.txt` đi kèm chỉ để bạn xem lại các tùy chọn đã chọn.)*
+
+> **Lưu ý cho Mazda 2 2018 (`OS 59.00.545 4A N`)**: Do bản firmware này đã vá chạy tự động từ USB, 3 tệp trên chỉ giúp chuẩn bị USB an toàn; để kích hoạt `run-from-usb.sh` trên đầu xe thật bạn vẫn cần quyền SSH (đã mở qua cổng UART 3.3V) khi xe đỗ ở số `P`. Hãy kiểm tra đúng định dạng màu `/dev/fb0` (`BGRA32` hay `RGB565`).
+
+---
+
 ## Chạy ứng dụng trên máy
 
 ```bash
