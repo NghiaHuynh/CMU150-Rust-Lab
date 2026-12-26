@@ -8,6 +8,7 @@ import {
   Cpu,
   FileCode2,
   Gauge,
+  Info,
   Layers,
   Menu,
   MonitorPlay,
@@ -41,6 +42,7 @@ import { BudgetView } from './components/BudgetView';
 import { MatrixView } from './components/MatrixView';
 import { WorkspaceView } from './components/WorkspaceView';
 import { BuildGuideView } from './components/BuildGuideView';
+import { AboutView } from './components/AboutView';
 
 const NAV_ITEMS: Array<{
   id: AppRoute;
@@ -53,6 +55,7 @@ const NAV_ITEMS: Array<{
   { id: 'matrix', label: 'Ma trận rủi ro', icon: ShieldAlert },
   { id: 'workspace', label: 'Gói Workspace Rust', icon: FileCode2 },
   { id: 'guide', label: 'Tạo gói Rust', icon: Terminal },
+  { id: 'about', label: 'Giới thiệu', icon: Info },
 ];
 
 const DEFAULT_SETTINGS: VehicleSettings = {
@@ -634,6 +637,8 @@ export default function App() {
               onOpenSimulator={() => setRoute('simulator')}
             />
           )}
+
+          {route === 'about' && <AboutView />}
         </main>
       </div>
     </div>
