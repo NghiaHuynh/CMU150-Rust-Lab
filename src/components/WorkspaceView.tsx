@@ -6,9 +6,10 @@ import type { BudgetConfig, TargetProfile } from '../types/cmu';
 
 interface WorkspaceViewProps {
   config: BudgetConfig;
+  onOpenGuide?: () => void;
 }
 
-export const WorkspaceView: React.FC<WorkspaceViewProps> = ({ config }) => {
+export const WorkspaceView: React.FC<WorkspaceViewProps> = ({ config, onOpenGuide }) => {
   const [profile, setProfile] = useState<TargetProfile>('linux30_musl');
   const files = useMemo(
     () => generateWorkspaceFiles(config, profile),
@@ -64,6 +65,39 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({ config }) => {
     URL.revokeObjectURL(url);
   };
 
+  const handleDownloadProjectScript = () => {
+    const folder =
+      profile === 'linux30_musl' ? 'cmu150-shell-musl' : 'cmu150-rust-baremetal';
+    const parts: string[] = [
+      '#!/usr/bin/env bash',
+      'set -euo pipefail',
+      `mkdir -p "${folder}"`,
+      `cd "${folder}"`,
+      '',
+    ];
+    for (const file of files) {
+      const slashIdx = file.path.lastIndexOf('/');
+      if (slashIdx > 0) {
+        parts.push(`mkdir -p "${file.path.slice(0, slashIdx)}"`);
+      }
+      parts.push(`cat <<'__CMU_EOF__' > "${file.path}"`);
+      parts.push(file.content);
+      parts.push('__CMU_EOF__');
+      if (file.path.endsWith('.sh')) {
+        parts.push(`chmod +x "${file.path}"`);
+      }
+      parts.push('');
+    }
+    parts.push(`echo "Da tao xong du an trong ./${folder}"`);
+    const blob = new Blob([parts.join('\n')], { type: 'text/x-shellscript;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `create-${folder}.sh`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
@@ -104,11 +138,20 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({ config }) => {
 
           <button
             type="button"
+            onClick={handleDownloadProjectScript}
+            className="flex items-center gap-2 rounded-lg bg-[#E11D48] px-3.5 py-2 text-[13px] font-medium text-white hover:bg-[#BE123C] whitespace-nowrap cursor-pointer"
+          >
+            <Download className="h-4 w-4" />
+            <span>Tải gói tạo dự án (.sh)</span>
+          </button>
+
+          <button
+            type="button"
             onClick={handleDownloadJsonReport}
             className="flex items-center gap-2 rounded-lg border border-[#334155] bg-[#121721] px-3.5 py-2 text-[13px] font-medium text-[#F1F5F9] hover:border-[#E11D48] whitespace-nowrap cursor-pointer"
           >
             <Download className="h-4 w-4" />
-            <span>Xuất báo cáo JSON</span>
+            <span>Xuất JSON</span>
           </button>
         </div>
       </div>
@@ -117,13 +160,47 @@ export const WorkspaceView: React.FC<WorkspaceViewProps> = ({ config }) => {
       <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#1F2937] bg-[#0F141D] px-4 py-3 text-[12px] text-[#CBD5E1]">
         <span>
           {profile === 'linux30_musl'
-            ? 'Mục tiêu: armv7-unknown-linux-musleabihf · Dùng được trên CMU150 OS 59.00.545 (qua UART → SSH, xuất /dev/fb0).'
+            ? 'Mục tiêu: armv7-unknown-linux-musleabihf · Dùng được trên CMU150 OS 59.00.545 (qua UART → SSH, chạy từ USB, xuất /dev/fb0).'
             : 'Mục tiêu: armv7a-none-eabihf · Dùng cho bo mạch dev i.MX6 mở khóa (HAB Open), không nạp thẳng lên CMU150 gốc.'}
         </span>
-        <span className="font-mono text-[#94A3B8] tabular-nums">
-          800×480 · {config.doubleBuffer ? 'Double buffer' : 'Single buffer'}
-        </span>
+        <div className="flex items-center gap-4">
+          <span className="font-mono text-[#94A3B8] tabular-nums">
+            800×480 · {config.doubleBuffer ? 'Double buffer' : 'Single buffer'}
+          </span>
+          {onOpenGuide && profile === 'linux30_musl' && (
+            <button
+              type="button"
+              onClick={onOpenGuide}
+              className="font-medium text-[#E11D48] hover:text-[#FDA4AF] whitespace-nowrap cursor-pointer"
+            >
+              Mở trình tạo gói theo bước →
+            </button>
+          )}
+        </div>
       </div>
+
+      {profile === 'linux30_musl' && (
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-3 border-y border-[#1F2937] py-4 text-[13px]">
+          <div>
+            <p className="font-semibold text-[#F1F5F9]">01. Giữ nguyên nền gốc</p>
+            <p className="mt-1 text-[12px] text-[#94A3B8]">
+              Không đụng SPI-NOR, U-Boot, Linux 3.0.35, watchdog Renesas V850 hay Camera lùi gốc.
+            </p>
+          </div>
+          <div>
+            <p className="font-semibold text-[#F1F5F9]">02. Biên dịch tĩnh & chép vào USB</p>
+            <p className="mt-1 text-[12px] text-[#94A3B8]">
+              Chạy scripts/build-and-stage.sh rồi chép binary cùng file rỗng cmu150-rust.enable lên USB.
+            </p>
+          </div>
+          <div>
+            <p className="font-semibold text-[#F1F5F9]">03. Về zin tức thì</p>
+            <p className="mt-1 text-[12px] text-[#94A3B8]">
+              Bấm nút Ve Mazda goc trên màn hình 800×480 hoặc rút USB để tự thoát sạch về OS cũ.
+            </p>
+          </div>
+        </div>
+      )}
 
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-12 items-start">
         <div className="xl:col-span-4 rounded-xl border border-[#1F2937] bg-[#121721] divide-y divide-[#1F2937]">

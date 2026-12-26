@@ -21,7 +21,7 @@ export function generateWorkspaceFiles(
         id: 'musl-cargo-toml',
         path: 'Cargo.toml',
         language: 'toml',
-        description: 'Gói userspace Rust chạy trên Linux 3.0.35 gốc (CMU150 59.00.545)',
+        description: 'Gói userspace Rust tĩnh chạy song song trên Linux 3.0.35 (giữ zin OS gốc)',
         content: `[package]
 name = "cmu150-shell-musl"
 version = "0.1.0"
@@ -34,10 +34,12 @@ slint = { version = "1.19", default-features = false, features = [
     "compat-1-18",
     "renderer-software",
 ] }
-# Dùng giao tiếp framebuffer /dev/fb0 và serial V850 thuần Linux 3.0.35
+# Framebuffer /dev/fb0 và kiểm tra sự kiện hệ thống trên Linux 3.0.35
 libc = "0.2"
 memmap2 = "0.9"
-serialport = { version = "4.6", default-features = false }
+
+[build-dependencies]
+slint-build = "1.19"
 
 [profile.release]
 opt-level = "s"
@@ -47,59 +49,205 @@ strip = "symbols"
 panic = "abort"`,
       },
       {
+        id: 'musl-build-rs',
+        path: 'build.rs',
+        language: 'rust',
+        description: 'Biên dịch ui/main.slint sang mã Rust tĩnh lúc build',
+        content: `fn main() {
+    slint_build::compile("ui/main.slint").expect("Khong bien dich duoc ui/main.slint");
+}`,
+      },
+      {
         id: 'musl-cargo-config',
         path: '.cargo/config.toml',
         language: 'toml',
-        description: 'Biên dịch tĩnh musl ARMv7 để không xung đột glibc cũ trên Linux 3.0.35',
+        description: 'Cấu hình mục tiêu ARMv7 musl tĩnh (tương thích cargo-zigbuild)',
         content: `[build]
 target = "armv7-unknown-linux-musleabihf"
 
 [target.armv7-unknown-linux-musleabihf]
-# Đảm bảo đã cài toolchain armv7-linux-musleabihf-cross
-linker = "arm-linux-musleabihf-gcc"
+# Nếu dùng cargo-zigbuild, Zig tự cung cấp linker — không cần cài gcc-arm thủ công
 rustflags = [
     "-C", "target-cpu=cortex-a9",
     "-C", "target-feature=+crt-static",
-    "-C", "link-arg=-static",
 ]
 
 [env]
 CMU_DISPLAY_WIDTH = "800"
 CMU_DISPLAY_HEIGHT = "480"
 CMU_FB_DEVICE = "/dev/fb0"
+CMU_USB_MARKER = "/tmp/mnt/sda1/cmu150-rust.enable"
 CMU_MAP_CACHE_MB = "${config.mapCacheMb}"
 CMU_DOUBLE_BUFFER = "${config.doubleBuffer ? '1' : '0'}"`,
+      },
+      {
+        id: 'musl-ui-slint',
+        path: 'ui/main.slint',
+        language: 'slint',
+        description: 'Giao diện Slint 800×480 gọn nhẹ với nút quay về Mazda gốc an toàn',
+        content: `export component CmuLiteShell inherits Window {
+    width: 800px;
+    height: 480px;
+    background: #0B0E14;
+
+    in-out property <int> active_tab: 0; // 0: Tong quan, 1: Media, 2: Ban do
+    in-out property <string> status_note: "Giu nguyen Camera lui & V850 goc";
+
+    callback exit_to_stock();
+    callback switch_tab(int);
+
+    VerticalLayout {
+        // Thanh trang thai 40px
+        Rectangle {
+            height: 40px;
+            background: #121721;
+            HorizontalLayout {
+                padding-left: 20px;
+                padding-right: 20px;
+                alignment: space-between;
+                Text {
+                    text: "CMU150 Rust Shell (USB)";
+                    color: #F1F5F9;
+                    font-size: 14px;
+                    vertical-alignment: center;
+                }
+                Text {
+                    text: root.status_note;
+                    color: #94A3B8;
+                    font-size: 12px;
+                    vertical-alignment: center;
+                }
+            }
+        }
+
+        // Noi dung chinh 800x380
+        Rectangle {
+            vertical-stretch: 1;
+            VerticalLayout {
+                padding: 28px;
+                spacing: 16px;
+                Text {
+                    text: root.active_tab == 0 ? "Thong tin xe & Che do an toan"
+                        : root.active_tab == 1 ? "Media & Bluetooth"
+                        : "Ban do ngoai tuyen";
+                    color: #F1F5F9;
+                    font-size: 24px;
+                }
+                Text {
+                    text: "Chay song song tu USB /data_persist. Khong ghi de U-Boot, kernel 3.0.35 hay SPI-NOR.";
+                    color: #94A3B8;
+                    font-size: 14px;
+                    wrap: word-wrap;
+                }
+                HorizontalLayout {
+                    spacing: 12px;
+                    Rectangle {
+                        height: 44px;
+                        background: root.active_tab == 0 ? #E11D48 : #171D2A;
+                        border-radius: 8px;
+                        TouchArea { clicked => { root.switch_tab(0); } }
+                        Text { text: "Tong quan"; color: #F1F5F9; font-size: 13px; horizontal-alignment: center; vertical-alignment: center; }
+                    }
+                    Rectangle {
+                        height: 44px;
+                        background: root.active_tab == 1 ? #E11D48 : #171D2A;
+                        border-radius: 8px;
+                        TouchArea { clicked => { root.switch_tab(1); } }
+                        Text { text: "Media"; color: #F1F5F9; font-size: 13px; horizontal-alignment: center; vertical-alignment: center; }
+                    }
+                    Rectangle {
+                        height: 44px;
+                        background: root.active_tab == 2 ? #E11D48 : #171D2A;
+                        border-radius: 8px;
+                        TouchArea { clicked => { root.switch_tab(2); } }
+                        Text { text: "Ban do"; color: #F1F5F9; font-size: 13px; horizontal-alignment: center; vertical-alignment: center; }
+                    }
+                }
+            }
+        }
+
+        // Thanh day co nut Ve Mazda goc
+        Rectangle {
+            height: 60px;
+            background: #0F131C;
+            HorizontalLayout {
+                padding-left: 20px;
+                padding-right: 20px;
+                alignment: end;
+                Rectangle {
+                    width: 190px;
+                    height: 40px;
+                    background: #1E293B;
+                    border-radius: 8px;
+                    TouchArea { clicked => { root.exit_to_stock(); } }
+                    Text {
+                        text: "Ve Mazda goc";
+                        color: #F1F5F9;
+                        font-size: 13px;
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
+                    }
+                }
+            }
+        }
+    }
+}`,
       },
       {
         id: 'musl-main-rs',
         path: 'src/main.rs',
         language: 'rust',
-        description: 'Xuất pixel 800×480 trực tiếp qua /dev/fb0 bằng Slint software renderer',
+        description: 'Vòng lặp /dev/fb0 có kiểm tra USB marker và thoát sạch về giao diện zin',
         content: `use memmap2::MmapMut;
-use slint::platform::software_renderer::MinimalSoftwareWindow;
+use slint::platform::software_renderer::{MinimalSoftwareWindow, RepaintBufferType, Rgb565Pixel};
 use std::fs::OpenOptions;
+use std::path::Path;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::Arc;
 use std::time::Duration;
+
+slint::include_modules!();
 
 const WIDTH: usize = 800;
 const HEIGHT: usize = 480;
 const FB_PATH: &str = "/dev/fb0";
+const USB_MARKER: &str = "/tmp/mnt/sda1/cmu150-rust.enable";
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
-    // Mở trực tiếp framebuffer cũ của kernel Linux 3.0.35
+    // Cơ chế an toàn: chỉ chạy khi có file đánh dấu trên USB
+    if !Path::new(USB_MARKER).exists() {
+        eprintln!("Khong thay {USB_MARKER}, giu nguyen giao dien Mazda goc.");
+        return Ok(());
+    }
+
+    let running = Arc::new(AtomicBool::new(true));
     let fb_file = OpenOptions::new().read(true).write(true).open(FB_PATH)?;
     let mut fb_map = unsafe { MmapMut::map_mut(&fb_file)? };
 
-    let window = MinimalSoftwareWindow::new(
-        slint::platform::software_renderer::RepaintBufferType::ReusedBuffer,
-    );
+    let window = MinimalSoftwareWindow::new(RepaintBufferType::ReusedBuffer);
     window.set_size(slint::PhysicalSize::new(WIDTH as u32, HEIGHT as u32));
 
-    // Lưu ý: Trên xe thật cần tạm dừng tiến trình Opera/JCI trước khi giữ /dev/fb0
-    // và khởi tạo luồng đọc núm xoay HMI / số lùi R từ V850 UART.
-    loop {
+    let ui = CmuLiteShell::new()?;
+    let exit_flag = Arc::clone(&running);
+    ui.on_exit_to_stock(move || {
+        exit_flag.store(false, Ordering::SeqCst);
+    });
+    let ui_weak = ui.as_weak();
+    ui.on_switch_tab(move |tab| {
+        if let Some(app) = ui_weak.upgrade() {
+            app.set_active_tab(tab);
+        }
+    });
+
+    // KHÔNG đụng vào tiến trình watchdog Renesas V850 và Camera lùi gốc
+    let mut line_buf = [Rgb565Pixel(0); WIDTH];
+    while running.load(Ordering::SeqCst) {
+        if !Path::new(USB_MARKER).exists() {
+            // Rút USB -> tự thoát an toàn về hệ thống gốc
+            break;
+        }
         slint::platform::update_timers_and_animations();
         window.draw_if_needed(|renderer| {
-            let mut line_buf = [slint::platform::software_renderer::Rgb565Pixel(0); WIDTH];
             renderer.render_by_line(&mut line_buf, |line, range, pixels| {
                 let row_offset = line * WIDTH * 2;
                 for (i, px) in pixels.iter().enumerate() {
@@ -114,41 +262,109 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         });
         std::thread::sleep(Duration::from_millis(16));
     }
+
+    Ok(())
 }`,
+      },
+      {
+        id: 'musl-run-usb-sh',
+        path: 'scripts/run-from-usb.sh',
+        language: 'bash',
+        description: 'Script chạy thử từ USB không ghi đè SPI-NOR / relfs / Camera lùi',
+        content: `#!/usr/bin/env bash
+set -euo pipefail
+
+USB_DIR="\${USB_DIR:-/tmp/mnt/sda1}"
+APP_BIN="$USB_DIR/cmu150-shell-musl"
+MARKER="$USB_DIR/cmu150-rust.enable"
+LOG="/tmp/cmu150-rust.log"
+
+# Chi khoi chay khi co du binary va marker tren USB
+if [ ! -x "$APP_BIN" ] || [ ! -f "$MARKER" ]; then
+  echo "Bo qua: khong thay binary hoac marker tren USB." >> "$LOG"
+  exit 0
+fi
+
+echo "[$(date)] Khoi chay CMU150 Rust shell (che do USB song song)" >> "$LOG"
+# Khong tat daemon V850 watchdog hay camera lui goc
+"$APP_BIN" >> "$LOG" 2>&1 || true
+echo "[$(date)] Da thoat an toan, tra lai quyen hien thi cho OS goc." >> "$LOG"`,
       },
       {
         id: 'musl-build-sh',
         path: 'scripts/build-and-stage.sh',
         language: 'bash',
-        description: 'Kiểm tra binary tĩnh và chép thử an toàn qua SSH vào thư mục tạm',
+        description: 'Biên dịch tĩnh ARMv7 musl bằng cargo-zigbuild và kiểm tra ELF đầu ra',
         content: `#!/usr/bin/env bash
 set -euo pipefail
 
-# 1. Biên dịch bản release tĩnh ARMv7 musl
-cargo build --release --target armv7-unknown-linux-musleabihf
+# Yêu cầu đã cài: rustup target add armv7-unknown-linux-musleabihf + cargo-zigbuild + zig
+if command -v cargo-zigbuild >/dev/null 2>&1; then
+  cargo zigbuild --release --target armv7-unknown-linux-musleabihf
+else
+  cargo build --release --target armv7-unknown-linux-musleabihf
+fi
 
 BIN="target/armv7-unknown-linux-musleabihf/release/cmu150-shell-musl"
 
-# 2. Xác nhận binary là ELF ARM 32-bit statically linked
+# Xác nhận binary là ELF ARM 32-bit tĩnh (không phụ thuộc glibc cũ)
 file "$BIN"
 ls -lh "$BIN"
 
-# 3. Chép thử vào phân vùng dữ liệu tạm (KHÔNG ghi đè rootfs gốc khi chưa backup)
-# Thay CMU_IP bằng địa chỉ IP sau khi đã bật SSH qua cổng UART 3.3V
-CMU_IP="\${CMU_IP:-192.168.1.50}"
-echo "San sang nap thu qua SSH: scp $BIN root@$CMU_IP:/tmp/cmu150-shell-musl"`,
+echo "Hoan tat! Chep $BIN, scripts/run-from-usb.sh va file rong cmu150-rust.enable len USB FAT32."`,
       },
       {
         id: 'musl-compat-notes',
         path: 'COMPATIBILITY.md',
         language: 'markdown',
-        description: 'Checklist tương thích thực tế với kernel Linux 3.0.35 trên OS 59.00.545',
-        content: `# Lưu ý tương thích Linux 3.0.35 (CMU150 OS 59.00.545 4A N)
+        description: 'Checklist an toàn cho Linux 3.0.35 & rollback về zin 100%',
+        content: `# Lộ trình an toàn trên CMU150 OS 59.00.545 4A N
 
-- **Lý do dùng musl tĩnh**: Rootfs gốc dùng glibc thế hệ cũ; binary biên dịch bằng glibc mới sẽ báo lỗi \`GLIBC_2.xx not found\`.
-- **Tránh DRM/KMS hiện đại**: Kernel 3.0.35 thiếu nhiều API atomic DRM/KMS mới mà backend mặc định của Slint yêu cầu. Dùng \`MinimalSoftwareWindow\` + \`/dev/fb0\` ổn định hơn.
-- **Kiểm soát syscall**: Thư viện Rust mới đôi khi gọi \`getrandom\` hoặc \`statx\` (chỉ có từ Linux 3.17 / 4.11). Khi kiểm thử cần xác nhận không crash với lỗi \`ENOSYS\`.
-- **An toàn trước khi sửa**: Luôn giữ bản chạy thử ở \`/tmp\` hoặc USB, không ghi đè trực tiếp phân vùng hệ thống \`relfs\` trước khi sao lưu đầy đủ.`,
+1. **Giữ zin nền hệ thống**: Không sửa SPI-NOR, U-Boot, kernel Linux 3.0.35, phân vùng relfs, watchdog Renesas V850 hay đường Camera lùi gốc.
+2. **Dùng musl tĩnh**: Tránh lỗi lệch phiên bản glibc giữa máy build hiện đại và rootfs cũ của Mazda.
+3. **Kiểm tra syscall cũ**: Thử binary trên Linux 3.0.35 để đảm bảo không gặp lỗi ENOSYS (các syscall mới như getrandom/statx).
+4. **Cơ chế thoát nhanh**: Rút USB hoặc bấm "Ve Mazda goc" để app thoát ngay và trả màn hình lại cho hệ thống cũ.`,
+      },
+      {
+        id: 'musl-gh-workflow',
+        path: '.github/workflows/build-armv7.yml',
+        language: 'yaml',
+        description: 'Tự động build file chạy ARMv7 tĩnh trên GitHub Actions (miễn phí)',
+        content: `name: Build ARMv7 Mazda 2 (CMU150)
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build-armv7:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: armv7-unknown-linux-musleabihf
+      - uses: mlugg/setup-zig@v2
+        with:
+          version: 0.13.0
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-zigbuild
+      - name: Bien dich binary tinh ARMv7
+        run: cargo zigbuild --release --target armv7-unknown-linux-musleabihf
+      - name: Dong goi thu muc USB FAT32
+        run: |
+          mkdir -p dist-usb
+          cp target/armv7-unknown-linux-musleabihf/release/cmu150-shell-musl dist-usb/
+          cp scripts/run-from-usb.sh dist-usb/
+          touch dist-usb/cmu150-rust.enable
+          file dist-usb/cmu150-shell-musl
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cmu150-mazda2-usb
+          path: dist-usb/
+`,
       },
     ];
   }

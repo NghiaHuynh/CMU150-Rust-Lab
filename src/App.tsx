@@ -12,6 +12,7 @@ import {
   Menu,
   MonitorPlay,
   ShieldAlert,
+  Terminal,
   X,
 } from 'lucide-react';
 import {
@@ -39,6 +40,7 @@ import { ArchitectureView } from './components/ArchitectureView';
 import { BudgetView } from './components/BudgetView';
 import { MatrixView } from './components/MatrixView';
 import { WorkspaceView } from './components/WorkspaceView';
+import { BuildGuideView } from './components/BuildGuideView';
 
 const NAV_ITEMS: Array<{
   id: AppRoute;
@@ -50,6 +52,7 @@ const NAV_ITEMS: Array<{
   { id: 'budget', label: 'Ngân sách 1 GB RAM', icon: Gauge },
   { id: 'matrix', label: 'Ma trận rủi ro', icon: ShieldAlert },
   { id: 'workspace', label: 'Gói Workspace Rust', icon: FileCode2 },
+  { id: 'guide', label: 'Tạo gói Rust', icon: Terminal },
 ];
 
 const DEFAULT_SETTINGS: VehicleSettings = {
@@ -617,7 +620,20 @@ export default function App() {
 
           {route === 'matrix' && <MatrixView />}
 
-          {route === 'workspace' && <WorkspaceView config={budgetConfig} />}
+          {route === 'workspace' && (
+            <WorkspaceView
+              config={budgetConfig}
+              onOpenGuide={() => setRoute('guide')}
+            />
+          )}
+
+          {route === 'guide' && (
+            <BuildGuideView
+              config={budgetConfig}
+              onOpenWorkspace={() => setRoute('workspace')}
+              onOpenSimulator={() => setRoute('simulator')}
+            />
+          )}
         </main>
       </div>
     </div>

@@ -1,4 +1,4 @@
-export type AppRoute = 'simulator' | 'architecture' | 'budget' | 'matrix' | 'workspace';
+export type AppRoute = 'simulator' | 'architecture' | 'budget' | 'matrix' | 'workspace' | 'guide';
 
 export type HmiScreen =
   | 'home'
