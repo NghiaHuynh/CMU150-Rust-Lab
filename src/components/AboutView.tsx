@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Check, Copy, Globe, ShieldAlert } from 'lucide-react';
+import { Check, Copy, Globe, MonitorDown, ShieldAlert } from 'lucide-react';
 import { HARDWARE_SPECS } from '../data/cmuKnowledge';
 
 const GITHUB_DESCRIPTION =
@@ -136,6 +136,27 @@ export const AboutView: React.FC = () => {
             </p>
           </div>
         </div>
+      </div>
+
+      {/* Windows Tauri v2 .exe installer panel */}
+      <div className="rounded-xl border border-[#1F2937] bg-[#121721] p-6 space-y-3">
+        <div className="flex items-center gap-2">
+          <MonitorDown className="h-4 w-4 text-[#E11D48]" />
+          <h2 className="text-[15px] font-semibold text-[#F1F5F9]">
+            Bộ cài Windows (.exe · Tauri v2 NSIS)
+          </h2>
+        </div>
+        <p className="text-[13px] leading-relaxed text-[#CBD5E1]">
+          Dự án đã kèm sẵn cấu hình <span className="font-mono text-[#E2E8F0]">src-tauri/</span> và workflow{' '}
+          <span className="font-mono text-[#E2E8F0]">.github/workflows/build-windows-exe.yml</span> để biên dịch bộ cài{' '}
+          <span className="font-mono text-[#E2E8F0]">Setup.exe</span> nhỏ gọn trên <span className="font-mono text-[#E2E8F0]">windows-latest</span>{' '}
+          (cài theo người dùng, không cần quyền Admin).
+        </p>
+        <ol className="list-decimal space-y-1.5 pl-5 text-[13px] text-[#94A3B8]">
+          <li>Đồng bộ repo lên GitHub (gồm <span className="font-mono text-[#CBD5E1]">src-tauri/</span> và <span className="font-mono text-[#CBD5E1]">.github/workflows/build-windows-exe.yml</span>).</li>
+          <li>Mở tab <strong className="text-[#E2E8F0]">Actions</strong> → chọn <strong className="text-[#E2E8F0]">Build Windows EXE (Tauri v2)</strong> → bấm <strong className="text-[#E2E8F0]">Run workflow</strong>.</li>
+          <li>Tải Artifact <span className="font-mono text-[#E2E8F0]">CMU150-Rust-Lab-Setup-Windows</span>, giải nén và chạy file <span className="font-mono text-[#E2E8F0]">*-setup.exe</span>.</li>
+        </ol>
       </div>
 
       {/* Multilingual README files overview */}

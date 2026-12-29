@@ -61,6 +61,17 @@ Bạn **không cần** cài Rust, Zig, Docker hay WSL2 trên máy tính để l�
 
 ---
 
+## Tạo bộ cài Windows `.exe` (Tauri v2 · kiểu Setup.exe)
+
+Repo này đã kèm sẵn cấu hình **Tauri v2** (`src-tauri/`) và workflow GitHub Actions (`.github/workflows/build-windows-exe.yml`) để biên dịch bộ cài **NSIS `.exe` nhỏ gọn (~8–15 MB)** ngay trên máy chủ `windows-latest` mà không cần cài Rust hay Visual Studio trên máy cá nhân:
+
+1. Đồng bộ toàn bộ repo lên GitHub (đảm bảo có đủ thư mục `src-tauri/` và file `.github/workflows/build-windows-exe.yml` trên nhánh `main`).
+2. Mở tab **Actions** → chọn **Build Windows EXE (Tauri v2)** → bấm **Run workflow**.
+3. Chờ hoàn tất màu xanh → kéo xuống **Artifacts** → tải **`CMU150-Rust-Lab-Setup-Windows`**.
+4. Giải nén và chạy file `CMU150 Rust Lab_*_x64-setup.exe` (mặc định cài cho người dùng hiện tại, không yêu cầu quyền Admin).
+
+> Lưu ý: Bộ cài `.exe` giúp chạy **CMU150 Rust Lab** độc lập như phần mềm Windows (tương tự dạng công cụ desktop), không thể tự vượt khóa USB của firmware `59.00.545 4A N` trên đầu xe thật.
+
 ## Chạy ứng dụng trên máy
 
 ```bash

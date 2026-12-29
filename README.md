@@ -59,6 +59,15 @@ You do **not** need Rust, Zig, Docker, or WSL2 on your computer to produce the A
 
 ---
 
+## Build Windows Installer (`.exe` · Tauri v2)
+
+This repository includes a lightweight **Tauri v2** desktop wrapper (`src-tauri/`) and a GitHub Actions workflow (`.github/workflows/build-windows-exe.yml`) that compiles a compact **NSIS `.exe` setup installer** on `windows-latest` without needing Visual Studio, Rust, or Node locally:
+
+1. Push/sync this repository to GitHub (ensure `src-tauri/` and `.github/workflows/build-windows-exe.yml` are present on `main`).
+2. Open the **Actions** tab → select **Build Windows EXE (Tauri v2)** → click **Run workflow**.
+3. Wait for the Windows runner to complete, scroll down to **Artifacts**, and download **`CMU150-Rust-Lab-Setup-Windows`**.
+4. Unzip and run the included `CMU150 Rust Lab_*_x64-setup.exe` installer (installs per-user by default — no administrator prompt required).
+
 ## Local Development
 
 ```bash

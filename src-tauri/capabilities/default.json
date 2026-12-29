@@ -1,0 +1,6 @@
+{
+  "identifier": "default",
+  "description": "Default capability for CMU150 Rust Lab main window",
+  "windows": ["main"],
+  "permissions": ["core:default"]
+}

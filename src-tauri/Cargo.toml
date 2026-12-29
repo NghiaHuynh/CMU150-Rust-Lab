@@ -1,0 +1,20 @@
+[package]
+name = "cmu150-rust-lab"
+version = "0.1.0"
+description = "Interactive 800x480 HMI simulator and Rust/Slint architecture workbench for Mazda Connect CMU150."
+authors = ["CMU150 Rust Lab"]
+license = "Apache-2.0"
+edition = "2021"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = "s"
+panic = "abort"
+strip = true

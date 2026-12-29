@@ -32,6 +32,7 @@ license = "MIT OR Apache-2.0"
 # Software renderer tránh lệ thuộc driver GPU Vivante và DRM/KMS mới
 slint = { version = "1.19", default-features = false, features = [
     "compat-1-18",
+    "std",
     "renderer-software",
 ] }
 # Framebuffer /dev/fb0 và kiểm tra sự kiện hệ thống trên Linux 3.0.35
@@ -200,11 +201,14 @@ CMU_DOUBLE_BUFFER = "${config.doubleBuffer ? '1' : '0'}"`,
         description: 'Vòng lặp /dev/fb0 có kiểm tra USB marker và thoát sạch về giao diện zin',
         content: `use memmap2::MmapMut;
 use slint::platform::software_renderer::{MinimalSoftwareWindow, RepaintBufferType, Rgb565Pixel};
+use slint::platform::{Platform, WindowAdapter};
+use slint::{PhysicalSize, PlatformError};
 use std::fs::OpenOptions;
 use std::path::Path;
+use std::rc::Rc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 slint::include_modules!();
 
@@ -212,6 +216,21 @@ const WIDTH: usize = 800;
 const HEIGHT: usize = 480;
 const FB_PATH: &str = "/dev/fb0";
 const USB_MARKER: &str = "/tmp/mnt/sda1/cmu150-rust.enable";
+
+struct FbPlatform {
+    window: Rc<MinimalSoftwareWindow>,
+    start: Instant,
+}
+
+impl Platform for FbPlatform {
+    fn create_window_adapter(&self) -> Result<Rc<dyn WindowAdapter>, PlatformError> {
+        Ok(self.window.clone())
+    }
+
+    fn duration_since_start(&self) -> Duration {
+        self.start.elapsed()
+    }
+}
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     // Cơ chế an toàn: chỉ chạy khi có file đánh dấu trên USB
@@ -225,7 +244,11 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut fb_map = unsafe { MmapMut::map_mut(&fb_file)? };
 
     let window = MinimalSoftwareWindow::new(RepaintBufferType::ReusedBuffer);
-    window.set_size(slint::PhysicalSize::new(WIDTH as u32, HEIGHT as u32));
+    window.set_size(PhysicalSize::new(WIDTH as u32, HEIGHT as u32));
+    slint::platform::set_platform(Box::new(FbPlatform {
+        window: window.clone(),
+        start: Instant::now(),
+    }))?;
 
     let ui = CmuLiteShell::new()?;
     let exit_flag = Arc::clone(&running);
@@ -238,9 +261,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             app.set_active_tab(tab);
         }
     });
+    ui.show()?;
 
     // KHÔNG đụng vào tiến trình watchdog Renesas V850 và Camera lùi gốc
-    let mut line_buf = [Rgb565Pixel(0); WIDTH];
+    let mut back_buf = vec![Rgb565Pixel(0); WIDTH * HEIGHT];
     while running.load(Ordering::SeqCst) {
         if !Path::new(USB_MARKER).exists() {
             // Rút USB -> tự thoát an toàn về hệ thống gốc
@@ -248,17 +272,15 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         }
         slint::platform::update_timers_and_animations();
         window.draw_if_needed(|renderer| {
-            renderer.render_by_line(&mut line_buf, |line, range, pixels| {
-                let row_offset = line * WIDTH * 2;
-                for (i, px) in pixels.iter().enumerate() {
-                    let idx = row_offset + (range.start + i) * 2;
-                    if idx + 1 < fb_map.len() {
-                        let bytes = px.0.to_le_bytes();
-                        fb_map[idx] = bytes[0];
-                        fb_map[idx + 1] = bytes[1];
-                    }
+            renderer.render(&mut back_buf, WIDTH);
+            for (i, px) in back_buf.iter().enumerate() {
+                let idx = i * 2;
+                if idx + 1 < fb_map.len() {
+                    let bytes = px.0.to_le_bytes();
+                    fb_map[idx] = bytes[0];
+                    fb_map[idx + 1] = bytes[1];
                 }
-            });
+            }
         });
         std::thread::sleep(Duration::from_millis(16));
     }
@@ -334,8 +356,10 @@ echo "Hoan tat! Chep $BIN, scripts/run-from-usb.sh va file rong cmu150-rust.enab
 
 on:
   push:
-    branches: [main]
-  workflow_dispatch:
+    branches:
+      - main
+      - master
+  workflow_dispatch: {}
 
 jobs:
   build-armv7:
